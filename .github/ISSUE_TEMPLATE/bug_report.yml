@@ -1,0 +1,36 @@
+name: Bug Report
+description: Segnala un malfunzionamento dell'integrazione CTM Cagliari Bus
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrizione del problema
+      description: Spiega in modo chiaro cosa succede e cosa ti aspettavi.
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Versione di Home Assistant
+      placeholder: es. 2025.11.2
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Versione di CTM Cagliari Bus
+      placeholder: es. 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: stop
+    attributes:
+      label: Fermata / Linea interessata
+      placeholder: es. Fermata 2168 Diaz (Cronta), Linea 1
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log di Home Assistant
+      description: Incolla eventuali errori relativi a `ctm_cagliari` dai registri di HA.
+      render: text

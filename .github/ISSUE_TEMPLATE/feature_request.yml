@@ -1,0 +1,16 @@
+name: Feature Request
+description: Suggerisci una nuova funzionalità per CTM Cagliari Bus
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Cosa vorresti aggiungere?
+      description: Descrivi la funzionalità o il sensore che ti sarebbe utile.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Fonte dati / Riferimento (opzionale)
+      placeholder: Link alla pagina CTM o specifica GTFS/GTFS-RT

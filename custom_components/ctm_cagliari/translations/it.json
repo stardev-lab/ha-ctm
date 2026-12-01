@@ -1,0 +1,69 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cerca fermata CTM Cagliari",
+        "description": "Inserisci il nome della fermata (es. Matteotti, Diaz) o il codice palina (es. 2168).",
+        "data": {
+          "search_query": "Nome fermata o codice palina"
+        }
+      },
+      "select_stop": {
+        "title": "Seleziona fermata",
+        "description": "Scegli la fermata esatta da monitorare.",
+        "data": {
+          "stop_id": "Fermata"
+        }
+      },
+      "select_routes": {
+        "title": "Configura linee per {stop_name}",
+        "description": "Seleziona le linee da monitorare (lascia vuoto per monitorare tutte le linee) e scegli se attivare gli orari in tempo reale tramite BusOne.",
+        "data": {
+          "selected_routes": "Linee da monitorare",
+          "enable_realtime": "Attiva orari in tempo reale (BusOne GTFS-RT)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile scaricare il feed GTFS di CTM Cagliari. Riprova più tardi.",
+      "no_stops_found": "Nessuna fermata trovata per la ricerca inserita.",
+      "empty_query": "Inserisci un nome fermata o un codice palina.",
+      "invalid_stop": "La fermata selezionata non è valida."
+    },
+    "abort": {
+      "already_configured": "Questa fermata è già configurata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni fermata CTM Cagliari",
+        "description": "Modifica le linee monitorate, gli orari in tempo reale, l'intervallo di aggiornamento e il numero di passaggi negli attributi.",
+        "data": {
+          "selected_routes": "Linee da monitorare",
+          "enable_realtime": "Attiva orari in tempo reale (BusOne GTFS-RT)",
+          "realtime_interval": "Intervallo di aggiornamento (secondi)",
+          "max_upcoming": "Numero massimo di passaggi negli attributi"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "route_next_arrival": {
+        "name": "Linea {route}"
+      },
+      "data_source": {
+        "name": "Sorgente dati",
+        "state": {
+          "realtime": "Tempo reale",
+          "static_fallback": "Statico (fallback)",
+          "static_only": "GTFS statico"
+        }
+      },
+      "gtfs_last_updated": {
+        "name": "Ultimo aggiornamento GTFS"
+      }
+    }
+  }
+}

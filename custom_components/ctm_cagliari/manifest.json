@@ -1,0 +1,13 @@
+{
+  "domain": "ctm_cagliari",
+  "name": "CTM Cagliari Bus",
+  "codeowners": ["@stardev-lab"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/stardev-lab/ha-ctm",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/stardev-lab/ha-ctm/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

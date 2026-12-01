@@ -1,0 +1,69 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Search CTM Cagliari bus stop",
+        "description": "Enter the stop name (e.g. Matteotti, Diaz) or stop code (e.g. 2168).",
+        "data": {
+          "search_query": "Stop name or code"
+        }
+      },
+      "select_stop": {
+        "title": "Select bus stop",
+        "description": "Choose the exact bus stop to monitor.",
+        "data": {
+          "stop_id": "Bus stop"
+        }
+      },
+      "select_routes": {
+        "title": "Configure routes for {stop_name}",
+        "description": "Select the lines to monitor (leave empty to monitor all lines) and choose whether to enable real-time arrivals via BusOne.",
+        "data": {
+          "selected_routes": "Lines to monitor",
+          "enable_realtime": "Enable real-time arrivals (BusOne GTFS-RT)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to download the CTM Cagliari GTFS feed. Please try again later.",
+      "no_stops_found": "No bus stops matched your search.",
+      "empty_query": "Enter a stop name or code.",
+      "invalid_stop": "Selected bus stop is invalid."
+    },
+    "abort": {
+      "already_configured": "This bus stop is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "CTM Cagliari Bus Stop Options",
+        "description": "Adjust monitored lines, real-time arrivals, polling interval and upcoming arrivals list.",
+        "data": {
+          "selected_routes": "Lines to monitor",
+          "enable_realtime": "Enable real-time arrivals (BusOne GTFS-RT)",
+          "realtime_interval": "Update interval (seconds)",
+          "max_upcoming": "Maximum upcoming arrivals in attributes"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "route_next_arrival": {
+        "name": "Line {route}"
+      },
+      "data_source": {
+        "name": "Data source",
+        "state": {
+          "realtime": "Real-time",
+          "static_fallback": "Static (fallback)",
+          "static_only": "Static GTFS"
+        }
+      },
+      "gtfs_last_updated": {
+        "name": "GTFS last updated"
+      }
+    }
+  }
+}
