@@ -1,7 +1,27 @@
-# CTM Cagliari Bus (`ha-ctm`)
+<p align="center">
+  <img src="docs/images/icon.png" alt="CTM Cagliari Bus" width="110">
+</p>
+
+<h1 align="center">CTM Cagliari Bus</h1>
+
+<p align="center">
+  <strong>Fermate, linee, orari programmati (GTFS) e arrivi in tempo reale (GTFS-RT)<br>
+  del trasporto pubblico CTM Cagliari per Home Assistant.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/stardev-lab/ha-ctm/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/stardev-lab/ha-ctm?label=Release&color=0B2C5D"></a>
+  <a href="https://hacs.xyz/docs/faq/custom_repositories"><img alt="HACS Custom" src="https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=fff"></a>
+  <a href="https://www.home-assistant.io/"><img alt="Home Assistant 2025.1+" src="https://img.shields.io/badge/Home_Assistant-2025.1%2B-18BCF2?logo=homeassistant&logoColor=fff"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-5CB85C"></a>
+</p>
+
+---
 
 Integrazione custom per **Home Assistant** (HACS) dedicata al trasporto pubblico **CTM Cagliari**.
 Acquisisce fermate, linee e orari programmati dal feed **GTFS statico ufficiale di CTM SpA** e — opzionalmente — gli arrivi in **tempo reale (GTFS-RT)** tramite **BusOne Proxy**, con fallback automatico agli orari programmati.
+
+> **Disclaimer:** Questo è un progetto comunitario **non ufficiale** e non affiliato a CTM SpA o al Comune di Cagliari. Tutti i dati provengono dal feed pubblico Open Data GTFS di CTM SpA e, opzionalmente, dal proxy open data BusOne.
 
 ## Caratteristiche
 
