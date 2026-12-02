@@ -58,6 +58,7 @@ class ScheduledArrival:
     direction_id: int | None
     headsign: str
     scheduled_time: datetime  # UTC
+    route_text_color: str | None = None
 
 
 @dataclass(frozen=True)
@@ -75,11 +76,19 @@ class Arrival:
     is_realtime: bool = False
     delay_seconds: int | None = None
     status: str = STATUS_SCHEDULED
+    route_text_color: str | None = None
 
     @property
     def is_valid_service(self) -> bool:
         """Return True if the arrival is not canceled or skipped."""
         return self.status == STATUS_SCHEDULED
+
+    @property
+    def delay_minutes(self) -> int | None:
+        """Rounded delay in minutes (positive=late, negative=early, None=static)."""
+        if self.delay_seconds is None:
+            return None
+        return round(self.delay_seconds / 60)
 
     def minutes_from(self, reference: datetime) -> int:
         """Whole minutes remaining from reference UTC datetime (clamped at 0)."""
@@ -95,7 +104,19 @@ class Arrival:
             "headsign": self.headsign,
             "is_realtime": self.is_realtime,
             "delay_seconds": self.delay_seconds,
+            "delay_minutes": self.delay_minutes,
             "status": self.status,
+        }
+
+    def to_board_dict(self, reference: datetime) -> dict[str, Any]:
+        """Serialize arrival for the stop-level chronological departure board."""
+        return {
+            "route_id": self.route_id,
+            "route_short_name": self.route_short_name,
+            "route_color": self.route_color,
+            "route_text_color": self.route_text_color,
+            "stop_id": self.stop_id,
+            **self.to_attribute_dict(reference),
         }
 
 
@@ -121,6 +142,7 @@ class StopScheduleData:
     stop: StopInfo
     routes: dict[str, RouteInfo]
     arrivals_by_route: dict[str, list[Arrival]] = field(default_factory=dict)
+    departures_board: list[Arrival] = field(default_factory=list)
     data_source: str = "static_only"
     gtfs_last_updated: datetime | None = None
     rt_last_updated: datetime | None = None

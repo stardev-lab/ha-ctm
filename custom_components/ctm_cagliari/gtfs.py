@@ -664,7 +664,7 @@ class GtfsManager:
                     f"""
                     SELECT st.arrival_secs, t.trip_id, t.route_id, t.direction_id,
                            t.trip_headsign, r.route_short_name, r.route_long_name,
-                           r.route_color
+                           r.route_color, r.route_text_color
                     FROM stop_times st
                     JOIN trips t ON t.trip_id = st.trip_id
                     JOIN routes r ON r.route_id = t.route_id
@@ -684,6 +684,7 @@ class GtfsManager:
                     short_name,
                     long_name,
                     color,
+                    text_color,
                 ) in cur.fetchall():
                     sched_utc = gtfs_service_time_to_utc(service_date, arrival_secs)
                     if window_start <= sched_utc <= window_end:
@@ -694,6 +695,7 @@ class GtfsManager:
                                 route_short_name=short_name,
                                 route_long_name=long_name,
                                 route_color=color,
+                                route_text_color=text_color,
                                 trip_id=trip_id,
                                 direction_id=direction_id,
                                 headsign=headsign,

@@ -11,6 +11,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import DATA_COORDINATORS, DATA_GTFS_MANAGER, DATA_RT_MANAGER, DOMAIN
 from .coordinator import CtmStopCoordinator
+from .frontend import async_register_frontend
 from .gtfs import GtfsManager
 from .realtime import RealtimeManager
 
@@ -39,6 +40,7 @@ def async_get_managers(hass: HomeAssistant) -> tuple[GtfsManager, RealtimeManage
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up CTM Cagliari Bus from a config entry."""
+    await async_register_frontend(hass)
     gtfs_manager, rt_manager = async_get_managers(hass)
     coordinator = CtmStopCoordinator(hass, entry, gtfs_manager, rt_manager)
     await coordinator.async_config_entry_first_refresh()

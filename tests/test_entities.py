@@ -50,7 +50,12 @@ from custom_components.ctm_cagliari.realtime import RealtimeError, RealtimeManag
 from custom_components.ctm_cagliari.sensor import (  # noqa: E402
     CtmDataSourceSensor,
     CtmGtfsUpdatedSensor,
+    CtmRouteDelaySensor,
+    CtmRouteFollowingSensor,
+    CtmRouteHeadsignSensor,
+    CtmRouteScheduledSensor,
     CtmRouteSensor,
+    CtmStopBoardSensor,
 )
 from custom_components.ctm_cagliari.sensor import (  # noqa: E402
     async_setup_entry as sensor_async_setup_entry,
@@ -202,25 +207,71 @@ def test_route_sensor_skips_canceled_and_handles_empty_route(tmp_path: Path) -> 
         stop=stop,
         routes={"1": r1, "PQ": rpq},
         arrivals_by_route={"1": [arr_canceled, arr_valid, arr_third], "PQ": []},
+        departures_board=[arr_canceled, arr_valid, arr_third],
         data_source=DATA_SOURCE_REALTIME,
         gtfs_last_updated=datetime(2026, 12, 1, 5, 0, tzinfo=UTC),
         rt_last_updated=now,
         fetched_at=now,
     )
 
-    # Route 1 sensor skips canceled arrival for native_value, picks arr_valid
+    # Route 1 sensor skips canceled arrival for native_value, picks arr_valid (#1)
     s1 = CtmRouteSensor(coord, r1)
     assert s1.native_value == now + timedelta(minutes=12)
     attrs1 = s1.extra_state_attributes
+    assert attrs1["scheduled_time"] == (now + timedelta(minutes=10)).isoformat()
     assert attrs1["minutes_to_arrival"] == 12
     assert attrs1["is_realtime"] is True
     assert attrs1["delay_seconds"] == 120
+    assert attrs1["delay_minutes"] == 2
     assert attrs1["headsign"] == "Brotzu"
+    assert attrs1["next_time"] == (now + timedelta(minutes=25)).isoformat()
+    assert attrs1["next_scheduled_time"] == (now + timedelta(minutes=25)).isoformat()
+    assert attrs1["next_headsign"] == "Brotzu"
     assert attrs1["stop_code"] == "2168"
     # Truncated to max_upcoming = 2, first entry shows canceled status
     assert len(attrs1["upcoming"]) == 2
     assert attrs1["upcoming"][0]["status"] == STATUS_CANCELED
     assert attrs1["upcoming"][1]["minutes"] == 12
+
+    # Following (#2) arrival sensor (enabled by default)
+    s1_next = CtmRouteFollowingSensor(coord, r1)
+    assert getattr(s1_next, "_attr_entity_registry_enabled_default", True) is True
+    assert s1_next.native_value == now + timedelta(minutes=25)
+    assert s1_next.extra_state_attributes["headsign"] == "Brotzu"
+    assert s1_next.extra_state_attributes["is_realtime"] is False
+
+    # Disabled-by-default detail sensors for #1 and #2
+    s1_sched = CtmRouteScheduledSensor(coord, r1, occurrence=0)
+    assert s1_sched._attr_entity_registry_enabled_default is False
+    assert s1_sched.native_value == now + timedelta(minutes=10)
+
+    s1_head = CtmRouteHeadsignSensor(coord, r1, occurrence=0)
+    assert s1_head._attr_entity_registry_enabled_default is False
+    assert s1_head.native_value == "Brotzu"
+
+    s1_delay = CtmRouteDelaySensor(coord, r1)
+    assert s1_delay._attr_entity_registry_enabled_default is False
+    assert s1_delay.native_value == 2
+    assert s1_delay.extra_state_attributes["delay_seconds"] == 120
+
+    s1_foll_sched = CtmRouteScheduledSensor(coord, r1, occurrence=1)
+    assert s1_foll_sched._attr_entity_registry_enabled_default is False
+    assert s1_foll_sched.native_value == now + timedelta(minutes=25)
+
+    s1_foll_head = CtmRouteHeadsignSensor(coord, r1, occurrence=1)
+    assert s1_foll_head._attr_entity_registry_enabled_default is False
+    assert s1_foll_head.native_value == "Brotzu"
+
+    # Stop-level aggregated board sensor
+    s_board = CtmStopBoardSensor(coord)
+    assert s_board.native_value == now + timedelta(minutes=12)
+    b_attrs = s_board.extra_state_attributes
+    assert b_attrs["route_short_name"] == "1"
+    assert b_attrs["delay_minutes"] == 2
+    assert b_attrs["data_source"] == DATA_SOURCE_REALTIME
+    assert len(b_attrs["departures"]) == 3
+    assert b_attrs["departures"][0]["status"] == STATUS_CANCELED
+    assert b_attrs["departures"][1]["route_short_name"] == "1"
 
     # Seasonal route PQ with no arrivals -> native_value None (unknown)
     spq = CtmRouteSensor(coord, rpq)
@@ -228,6 +279,9 @@ def test_route_sensor_skips_canceled_and_handles_empty_route(tmp_path: Path) -> 
     attrspq = spq.extra_state_attributes
     assert attrspq["minutes_to_arrival"] is None
     assert attrspq["upcoming"] == []
+    assert CtmRouteFollowingSensor(coord, rpq).native_value is None
+    assert CtmRouteDelaySensor(coord, rpq).native_value is None
+    assert CtmRouteHeadsignSensor(coord, rpq, occurrence=0).native_value is None
 
     # Diagnostic sensors
     s_src = CtmDataSourceSensor(coord)
@@ -267,8 +321,8 @@ async def test_entry_setup_sensor_platform_diagnostics_and_unload(tmp_path: Path
 
     added: list[object] = []
     await sensor_async_setup_entry(hass, entry, added.extend)
-    # 2 route sensors + 2 diagnostic sensors
-    assert len(added) == 4
+    # 1 stop board sensor + 2 routes * 7 route sensors + 2 diagnostic sensors = 17
+    assert len(added) == 17
 
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["schedule_summary"]["stop_id"] == "AD2168"

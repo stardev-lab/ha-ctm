@@ -154,10 +154,19 @@ class CtmStopCoordinator(DataUpdateCoordinator[StopScheduleData]):
         for route_id in routes_map:
             arrivals_by_route.setdefault(route_id, [])
 
+        # Build unified chronological departure board across all monitored routes
+        departures_board = [
+            arrival
+            for route_arrivals in arrivals_by_route.values()
+            for arrival in route_arrivals
+        ]
+        departures_board.sort(key=lambda a: (a.expected_time, a.scheduled_time))
+
         return StopScheduleData(
             stop=stop,
             routes=routes_map,
             arrivals_by_route=arrivals_by_route,
+            departures_board=departures_board,
             data_source=data_source,
             gtfs_last_updated=self.gtfs_manager.last_updated,
             rt_last_updated=rt_ts,

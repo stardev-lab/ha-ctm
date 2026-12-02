@@ -50,8 +50,29 @@
   },
   "entity": {
     "sensor": {
+      "stop_next_departure": {
+        "name": "Next departure"
+      },
       "route_next_arrival": {
         "name": "Line {route}"
+      },
+      "route_following_arrival": {
+        "name": "Line {route} following"
+      },
+      "route_scheduled_arrival": {
+        "name": "Line {route} scheduled"
+      },
+      "route_headsign": {
+        "name": "Line {route} destination"
+      },
+      "route_delay": {
+        "name": "Line {route} delay"
+      },
+      "route_following_scheduled": {
+        "name": "Line {route} following scheduled"
+      },
+      "route_following_headsign": {
+        "name": "Line {route} following destination"
       },
       "data_source": {
         "name": "Data source",

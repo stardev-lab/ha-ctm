@@ -117,6 +117,8 @@ def install_ha_stubs() -> None:
 
     const.Platform = Platform
     const.EntityCategory = EntityCategory
+    const.EVENT_HOMEASSISTANT_STARTED = "homeassistant_started"
+    const.UnitOfTime = types.SimpleNamespace(SECONDS="s", MINUTES="min", HOURS="h")
 
     class AbortFlow(Exception):
         def __init__(self, reason: str) -> None:

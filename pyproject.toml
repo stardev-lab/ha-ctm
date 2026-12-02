@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ha-ctm"
-version = "0.1.0"
+version = "0.2.0"
 description = "Home Assistant custom integration for CTM Cagliari bus stops, schedules (GTFS) and real-time arrivals (GTFS-RT via BusOne)."
 readme = "README.md"
 license = { text = "MIT" }

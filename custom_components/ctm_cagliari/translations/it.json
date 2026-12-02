@@ -50,8 +50,29 @@
   },
   "entity": {
     "sensor": {
+      "stop_next_departure": {
+        "name": "Prossima partenza"
+      },
       "route_next_arrival": {
         "name": "Linea {route}"
+      },
+      "route_following_arrival": {
+        "name": "Linea {route} corsa successiva"
+      },
+      "route_scheduled_arrival": {
+        "name": "Linea {route} orario pianificato"
+      },
+      "route_headsign": {
+        "name": "Linea {route} destinazione"
+      },
+      "route_delay": {
+        "name": "Linea {route} ritardo"
+      },
+      "route_following_scheduled": {
+        "name": "Linea {route} corsa successiva pianificata"
+      },
+      "route_following_headsign": {
+        "name": "Linea {route} destinazione successiva"
       },
       "data_source": {
         "name": "Sorgente dati",

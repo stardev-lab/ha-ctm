@@ -26,12 +26,29 @@ Acquisisce fermate, linee e orari programmati dal feed **GTFS statico ufficiale 
 ## Caratteristiche
 
 - **Configurazione da UI (Config Flow):** cerca qualsiasi fermata CTM per nome (es. *Matteotti*, *Diaz*) o codice palina (es. *2168*), seleziona la fermata e filtra opzionalmente le linee da monitorare.
-- **Un Device per fermata, un sensore per linea:** ogni linea che transita in quella fermata ha un sensore dedicato `timestamp` (Home Assistant mostra nativamente *"tra X minuti"* senza scrivere nel recorder ogni minuto).
-- **Attributi ricchi:** `minutes_to_arrival`, `is_realtime`, `delay_seconds`, `headsign` (destinazione), `route_short_name`, `route_long_name`, `route_color`, `stop_id`, `stop_code`, `stop_name` e `upcoming` (lista dei prossimi passaggi con stato eventuali corse cancellate/saltate).
+- **Un Device per fermata, sensori completi per corsa `#1` e `#2`:**
+  - **Attivi di default:** sensore aggregato **Prossima partenza** (tabellone cronologico dell'intera fermata), più **Linea X** (`#1`) e **Linea X — Corsa successiva** (`#2`) come `TIMESTAMP` (Home Assistant mostra *"tra X minuti"* senza scrivere nel recorder ogni minuto).
+  - **Attivabili con 1 click (disabilitati di default):** *Orario pianificato* (`#1` e `#2`), *Destinazione / headsign* (`#1` e `#2`) e *Ritardo* (`min`).
+- **Split-Flap Timetable Card integrata (`custom:ctm-timetable-card`):** registrata automaticamente all'avvio di Home Assistant con editor visuale, stile tabellone a palette Solari, colori ufficiali delle linee CTM, animazione 3D meccanica e countdown live in secondi sotto al minuto (`59S`, `58S`...).
 - **Cache GTFS SQLite condivisa:** un solo download del feed ufficiale CTM (~3 MB) ogni 24 ore con supporto `ETag`/`Last-Modified`, condiviso tra tutte le fermate configurate.
 - **Real-Time opzionale via BusOne:** una singola richiesta JSON condivisa tra tutte le fermate configurate (intervallo configurabile, default 60s), con fallback trasparente al GTFS statico in caso di indisponibilità.
 - **Sensori diagnostici:** stato sorgente dati (`realtime`, `static_fallback`, `static_only`) e data/ora dell'ultimo aggiornamento GTFS.
 - **Traduzioni:** Italiano e Inglese.
+
+## Scheda Lovelace Split-Flap
+
+La scheda **`CTM Cagliari Split-Flap Timetable`** viene registrata automaticamente in Home Assistant (nessuna risorsa manuale da aggiungere) ed è configurabile direttamente dall'editor visuale oppure via YAML:
+
+```yaml
+type: custom:ctm-timetable-card
+entity: sensor.2168_diaz_cronta_prossima_partenza
+max_rows: 6
+show_clock: true
+show_canceled: true
+animate_flaps: true
+```
+
+Puoi anche filtrare solo alcune linee (`routes: ["1", "10"]`) oppure combinare più fermate vicine passando `entities: [...]`.
 
 ## Installazione tramite HACS
 

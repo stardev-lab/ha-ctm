@@ -8,6 +8,11 @@ DOMAIN = "ctm_cagliari"
 MANUFACTURER = "CTM Cagliari"
 MODEL_BUS_STOP = "Bus Stop"
 
+# Built-in Lovelace Split-Flap Timetable Card
+CARD_FILENAME = "ctm-timetable-card.js"
+CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
+DEFAULT_BOARD_MAX_DEPARTURES = 20
+
 # Official CTM Cagliari static GTFS feed (CC-BY 3.0 IT)
 CTM_GTFS_URL = "https://www.ctmcagliari.it/open_data/GTFS.zip"
 
