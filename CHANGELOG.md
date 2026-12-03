@@ -2,6 +2,16 @@
 
 Tutte le modifiche rilevanti a questo progetto sono documentate in questo file.
 
+## [0.2.1] - 2026-12-03
+
+### Fixed
+- **Deduplicazione corse GTFS con `service_id` sovrapposti:** risolto il bug che duplicava le corse (generando coppie LIVE + `PROGR.` nella Split-Flap Card e facendo coincidere corsa attuale e corsa successiva) quando il feed GTFS di CTM conteneva più `service_id` attivi sullo stesso giorno/orario.
+- **Deduplicazione di sicurezza nella Split-Flap Card:** in caso di entità multiple/sovrapposte, la card deduplica per `(linea, orario pianificato, tabellone)` privilegiando sempre il dato real-time.
+- **Calcolo dinamico palette destinazione (`ResizeObserver`):** evita il taglio a metà dell'ultima paletta sul bordo destro nelle card strette.
+
+### Changed
+- Rinominati i sensori di testa corsa in italiano da `destinazione` a **`tabellone`** (`Linea {route} tabellone` e `Linea {route} tabellone corsa successiva`).
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

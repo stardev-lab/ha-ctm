@@ -63,7 +63,7 @@
         "name": "Linea {route} orario pianificato"
       },
       "route_headsign": {
-        "name": "Linea {route} destinazione"
+        "name": "Linea {route} tabellone"
       },
       "route_delay": {
         "name": "Linea {route} ritardo"
@@ -72,7 +72,7 @@
         "name": "Linea {route} corsa successiva pianificata"
       },
       "route_following_headsign": {
-        "name": "Linea {route} destinazione successiva"
+        "name": "Linea {route} tabellone corsa successiva"
       },
       "data_source": {
         "name": "Sorgente dati",

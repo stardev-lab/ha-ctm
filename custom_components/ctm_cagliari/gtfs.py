@@ -646,6 +646,7 @@ class GtfsManager:
         conn = self._connect_readonly()
         try:
             arrivals: list[ScheduledArrival] = []
+            seen_keys: set[tuple[str, int | None, datetime]] = set()
             for day_offset in (-1, 0, 1):
                 service_date = today + timedelta(days=day_offset)
                 service_ids = self._active_service_ids(conn, service_date)
@@ -688,6 +689,10 @@ class GtfsManager:
                 ) in cur.fetchall():
                     sched_utc = gtfs_service_time_to_utc(service_date, arrival_secs)
                     if window_start <= sched_utc <= window_end:
+                        dedup_key = (route_id, direction_id, sched_utc)
+                        if dedup_key in seen_keys:
+                            continue
+                        seen_keys.add(dedup_key)
                         arrivals.append(
                             ScheduledArrival(
                                 stop_id=stop_id,

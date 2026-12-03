@@ -45,6 +45,9 @@ async def test_live_ctm_gtfs_and_busone_realtime_end_to_end(tmp_path: Path) -> N
         now_utc = datetime.now(UTC)
         scheduled = await gtfs_mgr.async_get_scheduled_arrivals(stop.stop_id, now_utc)
         assert isinstance(scheduled, list)
+        # Ensure zero duplicate (route_id, direction_id, scheduled_time) entries
+        dedup_keys = [(a.route_id, a.direction_id, a.scheduled_time) for a in scheduled]
+        assert len(dedup_keys) == len(set(dedup_keys))
 
         # Fetch live BusOne GTFS-RT
         rt_mgr = RealtimeManager(session=session)

@@ -63,7 +63,7 @@
         "name": "Line {route} scheduled"
       },
       "route_headsign": {
-        "name": "Line {route} destination"
+        "name": "Line {route} headsign"
       },
       "route_delay": {
         "name": "Line {route} delay"
@@ -72,7 +72,7 @@
         "name": "Line {route} following scheduled"
       },
       "route_following_headsign": {
-        "name": "Line {route} following destination"
+        "name": "Line {route} following headsign"
       },
       "data_source": {
         "name": "Data source",

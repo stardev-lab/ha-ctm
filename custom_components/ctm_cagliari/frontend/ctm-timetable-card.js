@@ -376,6 +376,8 @@ class CtmTimetableCard extends HTMLElement {
     this._config = null;
     this._hass = null;
     this._timer = null;
+    this._resizeObserver = null;
+    this._fittedDestChars = null;
     this._prevSnapshot = null;
     this._lastRows = [];
     this._lastSig = "";
@@ -415,7 +417,6 @@ class CtmTimetableCard extends HTMLElement {
     }
     this._config = {
       max_rows: DEFAULT_MAX_ROWS,
-      dest_chars: DEFAULT_DEST_CHARS,
       show_clock: true,
       show_canceled: true,
       animate_flaps: true,
@@ -439,6 +440,16 @@ class CtmTimetableCard extends HTMLElement {
     if (!this._timer) {
       this._timer = window.setInterval(() => this._tick(), 1000);
     }
+    if (!this._resizeObserver && typeof ResizeObserver !== "undefined") {
+      this._resizeObserver = new ResizeObserver(() => {
+        const nextChars = this._computeDestChars();
+        if (nextChars !== this._fittedDestChars) {
+          this._fittedDestChars = nextChars;
+          this._renderBoard(false);
+        }
+      });
+      this._resizeObserver.observe(this);
+    }
     this._syncFromHass();
   }
 
@@ -447,6 +458,26 @@ class CtmTimetableCard extends HTMLElement {
       window.clearInterval(this._timer);
       this._timer = null;
     }
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
+  }
+
+  _computeDestChars() {
+    const configured = Number(this._config?.dest_chars);
+    if (configured > 0) {
+      return Math.max(6, Math.min(20, configured));
+    }
+    const width = this.clientWidth || 0;
+    if (width <= 0) return DEFAULT_DEST_CHARS;
+    // Grid fixed columns + gaps + padding:
+    // Desktop (>520px): 50 + 100 + 60 + 64 + 4*8 + 24 = 330px
+    // Narrow (<=520px): 46 + 98 + 62 + 3*8 + 24 = 254px
+    const reserved = width <= 520 ? 254 : 330;
+    const available = Math.max(118, width - reserved);
+    // Each flap is 18px + 2px gap
+    return Math.max(6, Math.min(18, Math.floor((available + 2) / 20)));
   }
 
   _getEntityIds() {
@@ -494,6 +525,7 @@ class CtmTimetableCard extends HTMLElement {
             textColor: normalizeHexColor(dep.route_text_color, "#FFFFFF"),
             headsign: String(dep.headsign || ""),
             timeIso: dep.time,
+            scheduledIso: dep.scheduled_time || dep.time,
             timeMs: Date.parse(dep.time || ""),
             is_realtime: Boolean(dep.is_realtime),
             delay_seconds: dep.delay_seconds ?? null,
@@ -510,6 +542,7 @@ class CtmTimetableCard extends HTMLElement {
             textColor: normalizeHexColor(attrs.route_text_color, "#FFFFFF"),
             headsign: String(dep.headsign || attrs.headsign || ""),
             timeIso: dep.time,
+            scheduledIso: dep.scheduled_time || dep.time,
             timeMs: Date.parse(dep.time || ""),
             is_realtime: Boolean(dep.is_realtime),
             delay_seconds: dep.delay_seconds ?? null,
@@ -520,13 +553,21 @@ class CtmTimetableCard extends HTMLElement {
       }
     }
 
-    const filtered = collected.filter((row) => {
-      if (Number.isNaN(row.timeMs)) return false;
-      if (row.timeMs < nowMs - 15000) return false;
-      if (!this._config.show_canceled && row.status !== "scheduled") return false;
-      if (routeFilter && !routeFilter.has(row.route.toUpperCase())) return false;
-      return true;
-    });
+    // Deduplicate identical trips (preferring real-time over static)
+    const dedupMap = new Map();
+    for (const row of collected) {
+      if (Number.isNaN(row.timeMs)) continue;
+      if (row.timeMs < nowMs - 15000) continue;
+      if (!this._config.show_canceled && row.status !== "scheduled") continue;
+      if (routeFilter && !routeFilter.has(row.route.toUpperCase())) continue;
+
+      const key = `${row.route}|${row.scheduledIso || row.timeIso}|${row.headsign}`;
+      const existing = dedupMap.get(key);
+      if (!existing || (!existing.is_realtime && row.is_realtime)) {
+        dedupMap.set(key, row);
+      }
+    }
+    const filtered = Array.from(dedupMap.values());
 
     filtered.sort((a, b) => a.timeMs - b.timeMs);
 
@@ -624,7 +665,8 @@ class CtmTimetableCard extends HTMLElement {
     const meta = this._headerMeta || { stopCode: "", stopName: "", dataSource: "static_only" };
     const title =
       this._config.title || meta.stopName || "CTM CAGLIARI";
-    const destChars = Math.max(8, Math.min(20, Number(this._config.dest_chars) || DEFAULT_DEST_CHARS));
+    const destChars = this._computeDestChars();
+    this._fittedDestChars = destChars;
     const nowMs = Date.now();
 
     let sourceClass = "source-static";

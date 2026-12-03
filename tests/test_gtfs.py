@@ -280,3 +280,81 @@ def test_scheduled_arrivals_weekday_holiday_overnight_and_grace(tmp_path: Path) 
     assert len(arrs_hol) == 1
     assert arrs_hol[0].trip_id == "T_1_SUN_0900"
     assert arrs_hol[0].headsign == "Brotzu Festivo"
+
+
+def test_overlapping_service_ids_are_deduplicated_and_rt_does_not_double(tmp_path: Path) -> None:
+    """Regression test: overlapping active service_ids must not produce LIVE + PROGR duplicates."""
+    from custom_components.ctm_cagliari.realtime import (
+        merge_schedule_with_realtime,
+        parse_trip_updates_json,
+    )
+
+    overlapping_gtfs = {
+        "stops.txt": "stop_id,stop_code,stop_name,stop_lat,stop_lon\nAQ0313,0313,Aquilone,39.20,9.14\n",
+        "routes.txt": "route_id,agency_id,route_short_name,route_long_name,route_color,route_text_color\n3,500,3,Linea 3,808000,FFFFFF\n",
+        "calendar.txt": (
+            "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+            "SVC_OLD,1,1,1,1,1,1,0,20261201,20261231\n"
+            "SVC_NEW,1,1,1,1,1,1,0,20261201,20261231\n"
+        ),
+        "trips.txt": (
+            "route_id,service_id,trip_id,trip_headsign,direction_id\n"
+            "3,SVC_OLD,T_OLD_1,Abruzzi,0\n"
+            "3,SVC_NEW,T_NEW_1,Abruzzi,0\n"
+            "3,SVC_OLD,T_OLD_2,Abruzzi,0\n"
+            "3,SVC_NEW,T_NEW_2,Abruzzi,0\n"
+        ),
+        "stop_times.txt": (
+            "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+            "T_OLD_1,18:56:00,18:56:00,AQ0313,1\n"
+            "T_NEW_1,18:56:00,18:56:00,AQ0313,1\n"
+            "T_OLD_2,19:06:00,19:06:00,AQ0313,1\n"
+            "T_NEW_2,19:06:00,19:06:00,AQ0313,1\n"
+        ),
+    }
+
+    build_sqlite_from_gtfs_zip(make_gtfs_zip(overlapping_gtfs), tmp_path / "gtfs.db")
+    mgr = GtfsManager(storage_dir=tmp_path, session=None)  # type: ignore[arg-type]
+
+    # 18:55 CET = 17:55 UTC
+    now = datetime(2026, 12, 3, 17, 55, tzinfo=UTC)
+    sched = mgr.get_scheduled_arrivals_sync("AQ0313", now, lookahead_hours=2)
+    assert len(sched) == 2
+    assert [a.scheduled_time.strftime("%H:%M") for a in sched] == ["17:56", "18:06"]
+
+    # Apply BusOne RT: 18:56 delayed by +6 min (-> 19:02), 19:06 on time
+    t1 = int(datetime(2026, 12, 3, 18, 2, tzinfo=UTC).timestamp())
+    t2 = int(datetime(2026, 12, 3, 18, 6, tzinfo=UTC).timestamp())
+    _, by_stop = parse_trip_updates_json(
+        {
+            "header": {"timestamp": int(now.timestamp())},
+            "entity": [
+                {
+                    "trip_update": {
+                        "trip": {"trip_id": "RT1", "route_id": "3", "direction_id": 0},
+                        "stop_time_update": [
+                            {"stop_id": "AQ0313", "arrival": {"delay": 360, "time": t1}}
+                        ],
+                    }
+                },
+                {
+                    "trip_update": {
+                        "trip": {"trip_id": "RT2", "route_id": "3", "direction_id": 0},
+                        "stop_time_update": [
+                            {"stop_id": "AQ0313", "arrival": {"delay": 0, "time": t2}}
+                        ],
+                    }
+                },
+            ],
+        }
+    )
+
+    merged = merge_schedule_with_realtime(sched, by_stop["AQ0313"], now)
+    r3 = merged["3"]
+    assert len(r3) == 2
+    assert r3[0].is_realtime is True
+    assert r3[0].expected_time == datetime(2026, 12, 3, 18, 2, tzinfo=UTC)
+    assert r3[1].is_realtime is True
+    assert r3[1].expected_time == datetime(2026, 12, 3, 18, 6, tzinfo=UTC)
+    assert r3[0].expected_time != r3[1].expected_time
+
