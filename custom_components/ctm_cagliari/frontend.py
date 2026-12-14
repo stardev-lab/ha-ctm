@@ -22,10 +22,10 @@ _FRONTEND_LISTENER_KEY = "frontend_listener_registered"
 _CARD_FILE_PATH = Path(__file__).parent / "frontend" / CARD_FILENAME
 
 
-def _compute_card_digest() -> str:
-    """Return a short SHA-256 hex digest of the bundled card module."""
+def _compute_card_digest() -> str | None:
+    """Return a short SHA-256 hex digest of the bundled card module, or None if missing."""
     if not _CARD_FILE_PATH.exists():
-        return "0"
+        return None
     return hashlib.sha256(_CARD_FILE_PATH.read_bytes()).hexdigest()[:12]
 
 
@@ -37,7 +37,7 @@ async def async_register_frontend(hass: HomeAssistant) -> bool:
 
     http = getattr(hass, "http", None)
     components = getattr(hass.config, "components", set())
-    if http is None or not _CARD_FILE_PATH.exists():
+    if http is None:
         return False
 
     if "frontend" not in components:
@@ -55,6 +55,8 @@ async def async_register_frontend(hass: HomeAssistant) -> bool:
         from homeassistant.components.http import StaticPathConfig
 
         digest = await hass.async_add_executor_job(_compute_card_digest)
+        if digest is None:
+            return False
         await http.async_register_static_paths(
             [
                 StaticPathConfig(

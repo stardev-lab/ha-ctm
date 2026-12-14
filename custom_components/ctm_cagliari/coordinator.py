@@ -34,6 +34,8 @@ _LOGGER = logging.getLogger(__name__)
 class CtmStopCoordinator(DataUpdateCoordinator[StopScheduleData]):
     """Coordinates schedule and optional GTFS-RT updates for one CTM bus stop."""
 
+    config_entry: ConfigEntry
+
     def __init__(
         self,
         hass: HomeAssistant,
@@ -45,6 +47,7 @@ class CtmStopCoordinator(DataUpdateCoordinator[StopScheduleData]):
         self.gtfs_manager = gtfs_manager
         self.rt_manager = rt_manager
         self.stop_id: str = entry.data[CONF_STOP_ID]
+        self._rt_unavailable_logged = False
 
         interval_secs = int(
             entry.options.get(
@@ -56,6 +59,7 @@ class CtmStopCoordinator(DataUpdateCoordinator[StopScheduleData]):
             hass,
             _LOGGER,
             name=f"{DOMAIN}_{self.stop_id}",
+            config_entry=entry,
             update_interval=timedelta(seconds=interval_secs),
         )
 
@@ -134,14 +138,20 @@ class CtmStopCoordinator(DataUpdateCoordinator[StopScheduleData]):
                     max_age_seconds=max(15, self.realtime_interval - 5),
                 )
                 data_source = DATA_SOURCE_REALTIME
+                if self._rt_unavailable_logged:
+                    _LOGGER.info("BusOne GTFS-RT connection restored for stop %s", self.stop_id)
+                    self._rt_unavailable_logged = False
             except RealtimeError as err:
-                _LOGGER.warning(
-                    "BusOne GTFS-RT unavailable for stop %s (%s); falling back to static GTFS",
-                    self.stop_id,
-                    err,
-                )
+                if not self._rt_unavailable_logged:
+                    _LOGGER.warning(
+                        "BusOne GTFS-RT unavailable for stop %s (%s); falling back to static GTFS",
+                        self.stop_id,
+                        err,
+                    )
+                    self._rt_unavailable_logged = True
                 data_source = DATA_SOURCE_STATIC_FALLBACK
         else:
+            self._rt_unavailable_logged = False
             data_source = DATA_SOURCE_STATIC_ONLY
 
         arrivals_by_route = merge_schedule_with_realtime(

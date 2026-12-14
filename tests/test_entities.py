@@ -48,6 +48,7 @@ from custom_components.ctm_cagliari.models import (  # noqa: E402
 )
 from custom_components.ctm_cagliari.realtime import RealtimeError, RealtimeManager  # noqa: E402
 from custom_components.ctm_cagliari.sensor import (  # noqa: E402
+    PARALLEL_UPDATES,
     CtmDataSourceSensor,
     CtmGtfsUpdatedSensor,
     CtmRouteDelaySensor,
@@ -316,8 +317,13 @@ async def test_entry_setup_sensor_platform_diagnostics_and_unload(tmp_path: Path
     )
 
     assert await async_setup_entry(hass, entry) is True
-    assert entry.entry_id in hass.data[DOMAIN][DATA_COORDINATORS]
+    assert entry.runtime_data is not None
+    assert entry.runtime_data.config_entry is entry
     assert len(hass.config_entries.forwarded) == 1
+    assert PARALLEL_UPDATES == 0
+    assert "departures" in CtmStopBoardSensor._unrecorded_attributes
+    assert "upcoming" in CtmRouteSensor._unrecorded_attributes
+    assert "minutes_to_arrival" in CtmRouteFollowingSensor._unrecorded_attributes
 
     added: list[object] = []
     await sensor_async_setup_entry(hass, entry, added.extend)
@@ -336,4 +342,35 @@ async def test_entry_setup_sensor_platform_diagnostics_and_unload(tmp_path: Path
     assert diag["schedule_summary"]["data_source"] == DATA_SOURCE_REALTIME
 
     assert await async_unload_entry(hass, entry) is True
-    assert entry.entry_id not in hass.data[DOMAIN][DATA_COORDINATORS]
+
+
+@pytest.mark.asyncio
+async def test_coordinator_logs_rt_unavailable_once_and_restored(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    hass = HomeAssistant(tmp_path)
+    gtfs_mgr = _StubGtfsManager(tmp_path / "gtfs")
+    rt_mgr = _StubRtManager(fail=True)
+    entry = ConfigEntry(
+        entry_id="e_log",
+        data={
+            CONF_STOP_ID: "AD2168",
+            CONF_STOP_CODE: "2168",
+            CONF_STOP_NAME: "Diaz (Cronta)",
+            CONF_ENABLE_REALTIME: True,
+        },
+    )
+    coord = CtmStopCoordinator(hass, entry, gtfs_mgr, rt_mgr)
+    caplog.set_level("INFO")
+
+    # Two consecutive failures -> only 1 WARNING
+    await coord.async_refresh()
+    await coord.async_refresh()
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 1
+
+    # Recovery -> logs 1 INFO
+    rt_mgr._fail = False
+    await coord.async_refresh()
+    restored = [r for r in caplog.records if "restored" in r.message]
+    assert len(restored) == 1

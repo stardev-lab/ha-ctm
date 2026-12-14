@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti a questo progetto sono documentate in questo file.
 
+## [0.2.3] - 2026-12-14
+
+### Improved (Home Assistant Best Practices / Quality Scale)
+- **Recorder leggero (`_unrecorded_attributes`):** esclusi dal database storico Recorder gli attributi ad alta frequenza di aggiornamento (`departures`, `upcoming`, `minutes_to_arrival`) senza alterare il funzionamento live di card, template e automazioni.
+- **API HA 2025+ (`entry.runtime_data` e `config_entry`):** passaggio esplicito di `config_entry=entry` a `DataUpdateCoordinator` e migrazione del coordinator della singola fermata su `entry.runtime_data`.
+- **Zero I/O bloccante sull'event loop:** caricamento lazy dei metadati GTFS e controlli filesystem in `gtfs.py` e `frontend.py` eseguiti esclusivamente in thread executor.
+- **Log puliti (`log-when-unavailable`):** in caso di indisponibilità di BusOne GTFS-RT viene scritto un solo `WARNING` all'ingresso in fallback e un `INFO` al ripristino, evitando spam nei log ogni 60 secondi.
+- **Cache fuori dai backup (`hass.config.cache_path`) + `PARALLEL_UPDATES = 0`:** il database SQLite rigenerabile viene salvato nella directory cache di Home Assistant invece che in `.storage`.
+
 ## [0.2.2] - 2026-12-14
 
 ### Fixed (HACS Default Readiness)

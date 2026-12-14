@@ -12,7 +12,6 @@ from .const import (
     CONF_STOP_CODE,
     CONF_STOP_ID,
     CONF_STOP_NAME,
-    DATA_COORDINATORS,
     DATA_GTFS_MANAGER,
     DOMAIN,
 )
@@ -28,9 +27,7 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a CTM Cagliari Bus config entry (redacting stop location)."""
     domain_data = hass.data.get(DOMAIN, {})
-    coordinator: CtmStopCoordinator | None = domain_data.get(DATA_COORDINATORS, {}).get(
-        entry.entry_id
-    )
+    coordinator: CtmStopCoordinator | None = getattr(entry, "runtime_data", None)
     gtfs_manager: GtfsManager | None = domain_data.get(DATA_GTFS_MANAGER)
 
     data = coordinator.data if coordinator else None

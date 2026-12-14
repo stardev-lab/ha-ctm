@@ -95,6 +95,9 @@ def install_ha_stubs() -> None:
         def path(self, *parts: str) -> str:
             return str(self._dir.joinpath(*parts))
 
+        def cache_path(self, *parts: str) -> str:
+            return str(self._dir.joinpath(".cache", *parts))
+
     class _ConfigEntriesManager:
         def __init__(self) -> None:
             self.forwarded: list[tuple[Any, list[Any]]] = []
@@ -138,7 +141,7 @@ def install_ha_stubs() -> None:
             super().__init__(reason)
             self.reason = reason
 
-    class ConfigEntry:
+    class ConfigEntry(Generic[T]):
         def __init__(
             self,
             entry_id: str = "test_entry",
@@ -152,6 +155,7 @@ def install_ha_stubs() -> None:
             self.data = data or {}
             self.options = options or {}
             self.unique_id = unique_id
+            self.runtime_data: Any = None
             self._unload_callbacks: list[Any] = []
             self._update_listeners: list[Any] = []
 
@@ -280,11 +284,18 @@ def install_ha_stubs() -> None:
 
     class DataUpdateCoordinator(Generic[T]):
         def __init__(
-            self, hass: Any, logger: Any, *, name: str, update_interval: Any = None
+            self,
+            hass: Any,
+            logger: Any,
+            *,
+            name: str,
+            config_entry: Any = None,
+            update_interval: Any = None,
         ) -> None:
             self.hass = hass
             self.logger = logger
             self.name = name
+            self.config_entry = config_entry
             self.update_interval = update_interval
             self.data: Any = None
 

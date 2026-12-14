@@ -12,16 +12,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
-    DATA_COORDINATORS,
     DATA_SOURCE_REALTIME,
     DATA_SOURCE_STATIC_FALLBACK,
     DATA_SOURCE_STATIC_ONLY,
     DEFAULT_BOARD_MAX_DEPARTURES,
-    DOMAIN,
 )
 from .coordinator import CtmStopCoordinator
 from .entity import CtmStopEntity
 from .models import Arrival, RouteInfo
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -30,7 +30,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up CTM Cagliari Bus sensors for a configured stop."""
-    coordinator: CtmStopCoordinator = hass.data[DOMAIN][DATA_COORDINATORS][entry.entry_id]
+    coordinator: CtmStopCoordinator = entry.runtime_data
 
     entities: list[SensorEntity] = [
         CtmStopBoardSensor(coordinator),
@@ -88,6 +88,7 @@ class CtmStopBoardSensor(CtmStopEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_icon = "mdi:bus-multiple"
     _attr_translation_key = "stop_next_departure"
+    _unrecorded_attributes = frozenset({"departures", "minutes_to_arrival"})
 
     def __init__(self, coordinator: CtmStopCoordinator) -> None:
         super().__init__(coordinator)
@@ -143,6 +144,7 @@ class CtmRouteSensor(_CtmRouteBaseSensor):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_icon = "mdi:bus"
     _attr_translation_key = "route_next_arrival"
+    _unrecorded_attributes = frozenset({"upcoming", "minutes_to_arrival"})
 
     def __init__(self, coordinator: CtmStopCoordinator, route: RouteInfo) -> None:
         super().__init__(coordinator, route)
@@ -193,6 +195,7 @@ class CtmRouteFollowingSensor(_CtmRouteBaseSensor):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_icon = "mdi:bus-clock"
     _attr_translation_key = "route_following_arrival"
+    _unrecorded_attributes = frozenset({"minutes_to_arrival"})
 
     def __init__(self, coordinator: CtmStopCoordinator, route: RouteInfo) -> None:
         super().__init__(coordinator, route)

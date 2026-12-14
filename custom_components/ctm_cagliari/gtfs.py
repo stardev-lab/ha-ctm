@@ -374,7 +374,8 @@ class GtfsManager:
         self._gtfs_url = gtfs_url
         self._refresh_interval = refresh_interval
         self._lock = asyncio.Lock()
-        self._meta: dict[str, Any] = self._load_meta()
+        self._meta: dict[str, Any] = {}
+        self._meta_loaded = False
 
     @property
     def db_path(self) -> Path:
@@ -406,23 +407,29 @@ class GtfsManager:
     def _save_meta(self, meta: dict[str, Any]) -> None:
         self._storage_dir.mkdir(parents=True, exist_ok=True)
         self._meta = meta
+        self._meta_loaded = True
         self._meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
-    def _needs_refresh(self, now_utc: datetime) -> bool:
-        if not self._db_path.exists():
-            return True
+    def _check_cache_state_sync(self, now_utc: datetime) -> tuple[bool, bool]:
+        """Load cached metadata lazily and return (db_exists, needs_refresh)."""
+        if not self._meta_loaded:
+            self._meta = self._load_meta()
+            self._meta_loaded = True
+        db_exists = self._db_path.exists()
+        if not db_exists:
+            return False, True
         last_checked_raw = self._meta.get("last_checked_utc") or self._meta.get(
             "last_updated_utc"
         )
         if not last_checked_raw:
-            return True
+            return True, True
         try:
             last_checked = datetime.fromisoformat(last_checked_raw)
             if last_checked.tzinfo is None:
                 last_checked = last_checked.replace(tzinfo=UTC)
         except ValueError:
-            return True
-        return (now_utc - last_checked) >= self._refresh_interval
+            return True, True
+        return True, (now_utc - last_checked) >= self._refresh_interval
 
     async def async_ensure_fresh(self, *, force: bool = False) -> bool:
         """Ensure the local SQLite GTFS cache exists and is fresh.
@@ -430,16 +437,22 @@ class GtfsManager:
         Returns True if the database was newly downloaded/rebuilt, False if reused.
         """
         now_utc = datetime.now(UTC)
-        if not force and not self._needs_refresh(now_utc):
+        db_exists, needs_refresh = await asyncio.to_thread(
+            self._check_cache_state_sync, now_utc
+        )
+        if not force and not needs_refresh:
             return False
 
         async with self._lock:
             now_utc = datetime.now(UTC)
-            if not force and not self._needs_refresh(now_utc):
+            db_exists, needs_refresh = await asyncio.to_thread(
+                self._check_cache_state_sync, now_utc
+            )
+            if not force and not needs_refresh:
                 return False
 
             headers = {"User-Agent": USER_AGENT}
-            if not force and self._db_path.exists():
+            if not force and db_exists:
                 if etag := self._meta.get("etag"):
                     headers["If-None-Match"] = etag
                 if last_mod := self._meta.get("last_modified"):
@@ -450,7 +463,7 @@ class GtfsManager:
                 async with self._session.get(
                     self._gtfs_url, headers=headers, timeout=timeout
                 ) as resp:
-                    if resp.status == 304 and self._db_path.exists():
+                    if resp.status == 304 and db_exists:
                         _LOGGER.debug("CTM GTFS not modified (HTTP 304), keeping local cache")
                         meta = dict(self._meta)
                         meta["last_checked_utc"] = now_utc.isoformat()
@@ -464,7 +477,7 @@ class GtfsManager:
                     etag = resp.headers.get("ETag")
                     last_mod = resp.headers.get("Last-Modified")
             except (aiohttp.ClientError, TimeoutError, GtfsError) as err:
-                if self._db_path.exists():
+                if db_exists:
                     _LOGGER.warning(
                         "Failed to refresh CTM GTFS (%s); continuing with cached database",
                         err,
