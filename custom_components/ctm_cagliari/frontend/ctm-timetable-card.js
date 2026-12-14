@@ -10,6 +10,61 @@ const EDITOR_TAG = "ctm-timetable-card-editor";
 const DEFAULT_MAX_ROWS = 6;
 const DEFAULT_DEST_CHARS = 12;
 
+const I18N = {
+  it: {
+    colLine: "Lin",
+    colDest: "Destinazione",
+    colTime: "Orario",
+    colStatus: "Stato",
+    colArrival: "Arrivo",
+    empty: "NESSUNA CORSA IN PROGRAMMA NELLE PROSSIME 24 ORE",
+    canceled: "CANC.",
+    skipped: "SALT.",
+    scheduled: "PROGR.",
+    editorEntity: "Entità fermata (Prossima partenza) o linea",
+    editorEntityPlaceholder: "-- Seleziona sensore fermata o linea --",
+    editorTitle: "Titolo personalizzato (opzionale)",
+    editorTitlePlaceholder: "Es. Fermata Diaz",
+    editorMaxRows: "Numero massimo di righe",
+    editorShowClock: "Mostra orologio live nell'intestazione",
+    editorShowCanceled: "Mostra corse cancellate/saltate",
+    editorAnimateFlaps: "Animazione meccanica 3D split-flap",
+  },
+  en: {
+    colLine: "Line",
+    colDest: "Destination",
+    colTime: "Time",
+    colStatus: "Status",
+    colArrival: "Due",
+    empty: "NO SCHEDULED DEPARTURES IN THE NEXT 24 HOURS",
+    canceled: "CANC.",
+    skipped: "SKIP.",
+    scheduled: "SCHED.",
+    editorEntity: "Stop (Next departure) or route entity",
+    editorEntityPlaceholder: "-- Select stop or route sensor --",
+    editorTitle: "Custom title (optional)",
+    editorTitlePlaceholder: "e.g. Diaz Stop",
+    editorMaxRows: "Maximum rows",
+    editorShowClock: "Show live clock in header",
+    editorShowCanceled: "Show canceled/skipped trips",
+    editorAnimateFlaps: "3D mechanical split-flap animation",
+  },
+};
+
+function getStrings(hass) {
+  const lang = String(hass?.language || "it").toLowerCase();
+  return lang.startsWith("it") ? I18N.it : I18N.en;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function normalizeHexColor(raw, fallback) {
   if (!raw || typeof raw !== "string") return fallback;
   const clean = raw.trim().replace(/^#/, "");
@@ -46,10 +101,10 @@ function formatCountdown(secs) {
   return `${String(mins).padStart(2, "0")}M`;
 }
 
-function statusBadgeInfo(row) {
-  if (row.status === "canceled") return { cls: "pill-canc", text: "CANC." };
-  if (row.status === "skipped") return { cls: "pill-canc", text: "SALT." };
-  if (!row.is_realtime) return { cls: "pill-static", text: "PROGR." };
+function statusBadgeInfo(row, tr) {
+  if (row.status === "canceled") return { cls: "pill-canc", text: tr.canceled };
+  if (row.status === "skipped") return { cls: "pill-canc", text: tr.skipped };
+  if (!row.is_realtime) return { cls: "pill-static", text: tr.scheduled };
   const delayMin =
     row.delay_minutes != null
       ? Number(row.delay_minutes)
@@ -679,7 +734,11 @@ class CtmTimetableCard extends HTMLElement {
       sourceLabel = "FALLBACK";
     }
 
-    const clockStr = new Date().toLocaleTimeString("it-IT", {
+    const tr = getStrings(this._hass);
+    const clockLocale = String(this._hass?.language || "it").toLowerCase().startsWith("it")
+      ? "it-IT"
+      : "en-GB";
+    const clockStr = new Date().toLocaleTimeString(clockLocale, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -691,23 +750,23 @@ class CtmTimetableCard extends HTMLElement {
         <div class="board">
           <div class="board-header">
             <div class="header-left">
-              ${meta.stopCode ? `<span class="stop-code">${meta.stopCode}</span>` : ""}
-              <span class="stop-title">${title}</span>
+              ${meta.stopCode ? `<span class="stop-code">${escapeHtml(meta.stopCode)}</span>` : ""}
+              <span class="stop-title">${escapeHtml(title)}</span>
             </div>
             <div class="header-right">
               <span class="source-badge ${sourceClass}">
-                <span class="live-dot"></span>${sourceLabel}
+                <span class="live-dot"></span>${escapeHtml(sourceLabel)}
               </span>
-              ${this._config.show_clock ? `<span class="clock" id="clock">${clockStr}</span>` : ""}
+              ${this._config.show_clock ? `<span class="clock" id="clock">${escapeHtml(clockStr)}</span>` : ""}
             </div>
           </div>
           <div class="board-scroll">
             <div class="col-head">
-              <div>Lin</div>
-              <div>Destinazione</div>
-              <div>Orario</div>
-              <div class="col-status">Stato</div>
-              <div class="text-right">Arrivo</div>
+              <div>${escapeHtml(tr.colLine)}</div>
+              <div>${escapeHtml(tr.colDest)}</div>
+              <div>${escapeHtml(tr.colTime)}</div>
+              <div class="col-status">${escapeHtml(tr.colStatus)}</div>
+              <div class="text-right">${escapeHtml(tr.colArrival)}</div>
             </div>
             <div id="rows"></div>
           </div>
@@ -719,7 +778,10 @@ class CtmTimetableCard extends HTMLElement {
     if (!rowsContainer) return;
 
     if (!this._lastRows || this._lastRows.length === 0) {
-      rowsContainer.innerHTML = `<div class="empty-state">NESSUNA CORSA IN PROGRAMMA NELLE PROSSIME 24 ORE</div>`;
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "empty-state";
+      emptyEl.textContent = tr.empty;
+      rowsContainer.appendChild(emptyEl);
       this._prevSnapshot = [];
       return;
     }
@@ -775,7 +837,7 @@ class CtmTimetableCard extends HTMLElement {
       // 4. Status pill (empty when on-time RT)
       const stDiv = document.createElement("div");
       stDiv.className = "col-status";
-      const badge = statusBadgeInfo(row);
+      const badge = statusBadgeInfo(row, tr);
       if (badge) {
         const pill = document.createElement("div");
         pill.className = `status-pill ${badge.cls}`;
@@ -892,6 +954,7 @@ class CtmTimetableCardEditor extends HTMLElement {
 
   _render() {
     if (!this.shadowRoot) return;
+    const tr = getStrings(this._hass);
     const candidates = this._getCandidateEntities();
     const currentEntity = this._config.entity || "";
     const title = this._config.title || "";
@@ -901,11 +964,11 @@ class CtmTimetableCardEditor extends HTMLElement {
     const animateFlaps = this._config.animate_flaps !== false;
 
     const optionsHtml = [
-      `<option value="">-- Seleziona sensore fermata o linea --</option>`,
+      `<option value="">${escapeHtml(tr.editorEntityPlaceholder)}</option>`,
       ...candidates.map((id) => {
         const name = this._hass?.states[id]?.attributes?.friendly_name || id;
         const sel = id === currentEntity ? "selected" : "";
-        return `<option value="${id}" ${sel}>${name} (${id})</option>`;
+        return `<option value="${escapeHtml(id)}" ${sel}>${escapeHtml(name)} (${escapeHtml(id)})</option>`;
       }),
     ].join("");
 
@@ -952,29 +1015,29 @@ class CtmTimetableCardEditor extends HTMLElement {
       </style>
       <div class="editor">
         <div class="field">
-          <label for="entity">Entità fermata (Prossima partenza) o linea</label>
+          <label for="entity">${escapeHtml(tr.editorEntity)}</label>
           <select id="entity">${optionsHtml}</select>
         </div>
         <div class="field">
-          <label for="title">Titolo personalizzato (opzionale)</label>
-          <input id="title" type="text" value="${title}" placeholder="Es. Fermata Diaz" />
+          <label for="title">${escapeHtml(tr.editorTitle)}</label>
+          <input id="title" type="text" value="${escapeHtml(title)}" placeholder="${escapeHtml(tr.editorTitlePlaceholder)}" />
         </div>
         <div class="field">
-          <label for="max_rows">Numero massimo di righe</label>
-          <input id="max_rows" type="number" min="1" max="20" value="${maxRows}" />
+          <label for="max_rows">${escapeHtml(tr.editorMaxRows)}</label>
+          <input id="max_rows" type="number" min="1" max="20" value="${escapeHtml(maxRows)}" />
         </div>
         <div class="toggles">
           <label class="toggle-row">
             <input id="show_clock" type="checkbox" ${showClock ? "checked" : ""} />
-            Mostra orologio live nell'intestazione
+            ${escapeHtml(tr.editorShowClock)}
           </label>
           <label class="toggle-row">
             <input id="show_canceled" type="checkbox" ${showCanceled ? "checked" : ""} />
-            Mostra corse cancellate/saltate
+            ${escapeHtml(tr.editorShowCanceled)}
           </label>
           <label class="toggle-row">
             <input id="animate_flaps" type="checkbox" ${animateFlaps ? "checked" : ""} />
-            Animazione meccanica 3D split-flap
+            ${escapeHtml(tr.editorAnimateFlaps)}
           </label>
         </div>
       </div>

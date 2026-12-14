@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti a questo progetto sono documentate in questo file.
 
+## [0.2.2] - 2026-12-14
+
+### Fixed (HACS Default Readiness)
+- **Sicurezza HTML (XSS) nella Lovelace card:** aggiunto escaping HTML (`escapeHtml`) su tutti i valori interpolati in `innerHTML` nella Split-Flap Card e nel relativo editor visuale (`ctm-timetable-card.js`).
+- **Privacy nella diagnostica:** aggiunta redazione automatica (`async_redact_data`) di `title`, `stop_id`, `stop_code` e `stop_name` in `diagnostics.py` per non esporre la posizione della fermata nei report diagnostici.
+- **Localizzazione IT/EN della card:** intestazioni di colonna, stato vuoto, badge (`PROGR.`/`SCHED.`, `SALT.`/`SKIP.`) ed editor visuale si adattano automaticamente alla lingua di Home Assistant (`hass.language`).
+
 ## [0.2.1] - 2026-12-03
 
 ### Fixed

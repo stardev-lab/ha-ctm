@@ -69,7 +69,20 @@ def install_ha_stubs() -> None:
     selector_mod = _mod("homeassistant.helpers.selector")
     coord_mod = _mod("homeassistant.helpers.update_coordinator")
     components = _mod("homeassistant.components")
+    diag_mod = _mod("homeassistant.components.diagnostics")
     sensor_mod = _mod("homeassistant.components.sensor")
+
+    def _async_redact_data(data: Any, to_redact: set[str]) -> Any:
+        if isinstance(data, dict):
+            return {
+                k: ("**REDACTED**" if k in to_redact else _async_redact_data(v, to_redact))
+                for k, v in data.items()
+            }
+        if isinstance(data, list):
+            return [_async_redact_data(item, to_redact) for item in data]
+        return data
+
+    diag_mod.async_redact_data = _async_redact_data
 
     class _Config:
         def __init__(self, config_dir: Path | None = None) -> None:

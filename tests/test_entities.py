@@ -325,7 +325,13 @@ async def test_entry_setup_sensor_platform_diagnostics_and_unload(tmp_path: Path
     assert len(added) == 17
 
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert diag["schedule_summary"]["stop_id"] == "AD2168"
+    assert diag["entry"]["title"] == "**REDACTED**"
+    assert diag["entry"]["data"][CONF_STOP_ID] == "**REDACTED**"
+    assert diag["entry"]["data"][CONF_STOP_CODE] == "**REDACTED**"
+    assert diag["entry"]["data"][CONF_STOP_NAME] == "**REDACTED**"
+    assert diag["schedule_summary"]["stop_id"] == "**REDACTED**"
+    assert diag["schedule_summary"]["stop_code"] == "**REDACTED**"
+    assert diag["schedule_summary"]["stop_name"] == "**REDACTED**"
     assert diag["schedule_summary"]["routes_count"] == 2
     assert diag["schedule_summary"]["data_source"] == DATA_SOURCE_REALTIME
 

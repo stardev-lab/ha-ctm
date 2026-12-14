@@ -29,6 +29,11 @@ def test_bundled_card_file_exists_and_digest() -> None:
     assert "ctm-timetable-card" in content
     assert "ctm-timetable-card-editor" in content
     assert "window.customCards" in content
+    assert "function escapeHtml(" in content
+    assert "escapeHtml(title)" in content
+    assert "escapeHtml(meta.stopCode)" in content
+    assert "escapeHtml(name)" in content
+    assert "const I18N = {" in content
     digest = _compute_card_digest()
     assert len(digest) == 12
     assert all(c in "0123456789abcdef" for c in digest)
