@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti a questo progetto sono documentate in questo file.
 
+## [0.2.5] - 2026-12-16
+
+### Improved
+- **Layout Split-Flap Card perfezionato (`ctm-timetable-card.js`):**
+  - Sostituite le `@media` query con **`@container` query** sulla card e aggiunta **misurazione reale della colonna `DESTINAZIONE`** (`getBoundingClientRect` + `ResizeObserver`) per mostrare sempre un numero esatto di palette intere senza tagli a metà a nessuna larghezza (incluso 460px su dashboard HA desktop).
+  - Palette rese più compatte (**`16×21px`**, `-25%` altezza e `-10%` larghezza) mantenendo il font a `14px` e il badge linea allineato a `21px`, così entrano più righe e più caratteri di destinazione per schermata.
+  - Intestazione prima colonna aggiornata da `LIN` a **`LINEA`** e titoli di colonna ingranditi (`11.5px` bold) per una migliore leggibilità.
+
 ## [0.2.4] - 2026-12-16
 
 ### Fixed

@@ -12,7 +12,7 @@ const DEFAULT_DEST_CHARS = 12;
 
 const I18N = {
   it: {
-    colLine: "Lin",
+    colLine: "Linea",
     colDest: "Destinazione",
     colTime: "Orario",
     colStatus: "Stato",
@@ -130,6 +130,7 @@ const CARD_STYLES = `
   }
 
   .board {
+    container-type: inline-size;
     background: linear-gradient(180deg, #141a24 0%, #0d121a 100%);
     border: 1px solid #263143;
     border-radius: var(--ha-card-border-radius, 14px);
@@ -222,27 +223,28 @@ const CARD_STYLES = `
   }
 
   .board-scroll {
-    overflow-x: auto;
+    overflow: hidden;
   }
 
   .col-head {
     display: grid;
-    grid-template-columns: 50px 1fr 100px 60px 64px;
+    grid-template-columns: 48px minmax(0, 1fr) 88px 54px 52px;
     gap: 8px;
-    padding: 6px 12px 5px;
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    color: #64748b;
+    padding: 7px 12px 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
     text-transform: uppercase;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .board-row {
     display: grid;
-    grid-template-columns: 50px 1fr 100px 60px 64px;
+    grid-template-columns: 48px minmax(0, 1fr) 88px 54px 52px;
     gap: 8px;
     align-items: center;
-    padding: 7px 12px;
+    padding: 5px 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.045);
   }
 
@@ -259,17 +261,17 @@ const CARD_STYLES = `
     text-decoration-color: #ef4444;
   }
 
-  /* Uniform 28px height & +20% wider 18px flaps across all columns */
+  /* Compact uniform 21px height & 16px width flaps across all columns (14px font) */
   .route-plate {
-    height: 28px;
-    line-height: 28px;
-    border-radius: 4px;
+    height: 21px;
+    line-height: 21px;
+    border-radius: 3px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
     font-size: 14px;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.02em;
     position: relative;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.65);
     overflow: hidden;
@@ -300,9 +302,9 @@ const CARD_STYLES = `
   .flap {
     position: relative;
     display: inline-block;
-    width: 18px;
-    height: 28px;
-    line-height: 28px;
+    width: 16px;
+    height: 21px;
+    line-height: 21px;
     text-align: center;
     font-size: 14px;
     font-weight: 700;
@@ -416,9 +418,9 @@ const CARD_STYLES = `
     letter-spacing: 0.04em;
   }
 
-  @media (max-width: 520px) {
+  @container (max-width: 410px) {
     .col-head, .board-row {
-      grid-template-columns: 46px 1fr 98px 62px;
+      grid-template-columns: 46px minmax(0, 1fr) 88px 52px;
     }
     .col-status { display: none; }
   }
@@ -522,17 +524,20 @@ class CtmTimetableCard extends HTMLElement {
   _computeDestChars() {
     const configured = Number(this._config?.dest_chars);
     if (configured > 0) {
-      return Math.max(6, Math.min(20, configured));
+      return Math.max(4, Math.min(24, configured));
+    }
+    // Measure actual destination column width if already rendered (16px flap + 2px gap = 18px)
+    const destCol = this.shadowRoot?.querySelector(".col-dest");
+    const measured = destCol ? destCol.getBoundingClientRect().width : 0;
+    if (measured > 0) {
+      return Math.max(4, Math.min(22, Math.floor((measured + 2) / 18)));
     }
     const width = this.clientWidth || 0;
     if (width <= 0) return DEFAULT_DEST_CHARS;
-    // Grid fixed columns + gaps + padding:
-    // Desktop (>520px): 50 + 100 + 60 + 64 + 4*8 + 24 = 330px
-    // Narrow (<=520px): 46 + 98 + 62 + 3*8 + 24 = 254px
-    const reserved = width <= 520 ? 254 : 330;
-    const available = Math.max(118, width - reserved);
-    // Each flap is 18px + 2px gap
-    return Math.max(6, Math.min(18, Math.floor((available + 2) / 20)));
+    const hideStatus = width <= 412;
+    const reserved = hideStatus ? 234 : 298;
+    const available = Math.max(72, width - reserved);
+    return Math.max(4, Math.min(22, Math.floor((available + 2) / 18)));
   }
 
   _getEntityIds() {
@@ -763,7 +768,7 @@ class CtmTimetableCard extends HTMLElement {
           <div class="board-scroll">
             <div class="col-head">
               <div>${escapeHtml(tr.colLine)}</div>
-              <div>${escapeHtml(tr.colDest)}</div>
+              <div class="col-dest">${escapeHtml(tr.colDest)}</div>
               <div>${escapeHtml(tr.colTime)}</div>
               <div class="col-status">${escapeHtml(tr.colStatus)}</div>
               <div class="text-right">${escapeHtml(tr.colArrival)}</div>
