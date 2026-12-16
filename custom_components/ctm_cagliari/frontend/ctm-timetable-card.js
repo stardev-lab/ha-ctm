@@ -731,7 +731,7 @@ class CtmTimetableCard extends HTMLElement {
       sourceLabel = "LIVE";
     } else if (meta.dataSource === "static_fallback") {
       sourceClass = "source-fallback";
-      sourceLabel = "FALLBACK";
+      sourceLabel = "STATIC";
     }
 
     const tr = getStrings(this._hass);

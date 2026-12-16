@@ -34,6 +34,7 @@ def test_bundled_card_file_exists_and_digest() -> None:
     assert "escapeHtml(meta.stopCode)" in content
     assert "escapeHtml(name)" in content
     assert "const I18N = {" in content
+    assert 'sourceLabel = "STATIC"' in content
     digest = _compute_card_digest()
     assert len(digest) == 12
     assert all(c in "0123456789abcdef" for c in digest)

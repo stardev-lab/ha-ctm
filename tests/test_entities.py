@@ -83,10 +83,15 @@ class _StubGtfsManager(GtfsManager):
 
 
 class _StubRtManager(RealtimeManager):
-    def __init__(self, *, fail: bool = False) -> None:
+    def __init__(self, *, fail: bool = False, empty: bool = False) -> None:
         super().__init__(session=None)  # type: ignore[arg-type]
         self._fail = fail
+        self._empty = empty
         self.calls = 0
+
+    @property
+    def has_active_feed(self) -> bool:
+        return not self._empty
 
     async def async_get_stop_updates(self, stop_id: str, *, max_age_seconds: int = 60):
         self.calls += 1
@@ -372,5 +377,40 @@ async def test_coordinator_logs_rt_unavailable_once_and_restored(
     # Recovery -> logs 1 INFO
     rt_mgr._fail = False
     await coord.async_refresh()
+    restored = [r for r in caplog.records if "restored" in r.message]
+    assert len(restored) == 1
+
+
+@pytest.mark.asyncio
+async def test_coordinator_empty_rt_feed_falls_back_to_static(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Empty BusOne feed (HTTP 200, entity: []) must switch data_source to static_fallback."""
+    hass = HomeAssistant(tmp_path)
+    gtfs_mgr = _StubGtfsManager(tmp_path / "gtfs")
+    rt_mgr = _StubRtManager(empty=True)
+    entry = ConfigEntry(
+        entry_id="e_empty_rt",
+        data={
+            CONF_STOP_ID: "AD2168",
+            CONF_STOP_CODE: "2168",
+            CONF_STOP_NAME: "Diaz (Cronta)",
+            CONF_ENABLE_REALTIME: True,
+        },
+    )
+    coord = CtmStopCoordinator(hass, entry, gtfs_mgr, rt_mgr)
+    caplog.set_level("INFO")
+
+    # Empty feed -> static_fallback + 1 WARNING across repeated polls
+    await coord.async_refresh()
+    await coord.async_refresh()
+    assert coord.data.data_source == DATA_SOURCE_STATIC_FALLBACK
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 1
+
+    # Feed populated again -> realtime + 1 INFO restored
+    rt_mgr._empty = False
+    await coord.async_refresh()
+    assert coord.data.data_source == DATA_SOURCE_REALTIME
     restored = [r for r in caplog.records if "restored" in r.message]
     assert len(restored) == 1

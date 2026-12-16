@@ -137,10 +137,22 @@ class CtmStopCoordinator(DataUpdateCoordinator[StopScheduleData]):
                     self.stop_id,
                     max_age_seconds=max(15, self.realtime_interval - 5),
                 )
-                data_source = DATA_SOURCE_REALTIME
-                if self._rt_unavailable_logged:
-                    _LOGGER.info("BusOne GTFS-RT connection restored for stop %s", self.stop_id)
-                    self._rt_unavailable_logged = False
+                if not self.rt_manager.has_active_feed:
+                    if not self._rt_unavailable_logged:
+                        _LOGGER.warning(
+                            "BusOne GTFS-RT feed is empty (0 active trips) for stop %s; "
+                            "falling back to static GTFS",
+                            self.stop_id,
+                        )
+                        self._rt_unavailable_logged = True
+                    data_source = DATA_SOURCE_STATIC_FALLBACK
+                else:
+                    data_source = DATA_SOURCE_REALTIME
+                    if self._rt_unavailable_logged:
+                        _LOGGER.info(
+                            "BusOne GTFS-RT connection restored for stop %s", self.stop_id
+                        )
+                        self._rt_unavailable_logged = False
             except RealtimeError as err:
                 if not self._rt_unavailable_logged:
                     _LOGGER.warning(

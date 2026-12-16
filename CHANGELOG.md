@@ -2,6 +2,12 @@
 
 Tutte le modifiche rilevanti a questo progetto sono documentate in questo file.
 
+## [0.2.4] - 2026-12-16
+
+### Fixed
+- **Rilevamento feed BusOne vuoto (`entity: []`):** quando BusOne Proxy risponde HTTP 200 ma con 0 corse attive su tutta la rete, il sensore diagnostico `data_source` passa automaticamente a `static_fallback` (con log singolo `WARNING` e `INFO` al ripristino).
+- **Indicatore `STATIC` giallo nella Split-Flap Card:** in modalità `static_fallback` l'intestazione della card mostra un pallino fisso giallo e la scritta gialla `STATIC` invece del pallino verde `LIVE`.
+
 ## [0.2.3] - 2026-12-14
 
 ### Improved (Home Assistant Best Practices / Quality Scale)

@@ -289,6 +289,11 @@ class RealtimeManager:
     def last_fetch(self) -> datetime | None:
         return self._last_fetch
 
+    @property
+    def has_active_feed(self) -> bool:
+        """Return True if the latest GTFS-RT snapshot contains at least one stop update."""
+        return bool(self._by_stop)
+
     async def async_get_stop_updates(
         self,
         stop_id: str,
